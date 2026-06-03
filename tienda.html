@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #1a1a1a; max-width: 480px; margin: 0 auto; }
+  .page { display: none; min-height: 100vh; flex-direction: column; }
+  .page.active { display: flex; }
+
+  header { background: #c0392b; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { color: white; font-size: 20px; font-weight: 700; }
+  .cart-btn { background: white; color: #c0392b; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  .sub-header { background: #c0392b; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .sub-header h2 { color: white; font-size: 18px; font-weight: 600; }
+  .back-btn { background: rgba(255,255,255,0.25); border: none; color: white; width: 32px; height: 32px; border-radius: 6px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  .product-list { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .product-row { background: white; border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #e8e8e8; }
+  .product-name { font-size: 15px; font-weight: 600; }
+  .product-price { font-size: 14px; color: #c0392b; font-weight: 600; margin-top: 2px; }
+  .add-btn { background: #c0392b; color: white; border: none; border-radius: 7px; width: 36px; height: 36px; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .add-btn:active { opacity: 0.8; }
+
+  .bottom-bar { padding: 14px 12px; background: white; border-top: 1px solid #e8e8e8; }
+  .finish-btn { width: 100%; background: #c0392b; color: white; border: none; border-radius: 10px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .finish-btn:active { opacity: 0.85; }
+
+  .admin-btn { position: fixed; bottom: 20px; right: 16px; background: #1a1a1a; color: white; border: none; border-radius: 8px; padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; z-index: 99; }
+
+  .cart-list { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .cart-row { background: white; border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid #e8e8e8; }
+  .cart-info { flex: 1; }
+  .cart-name { font-size: 15px; font-weight: 600; }
+  .cart-sub { font-size: 13px; color: #888; margin-top: 2px; }
+  .cart-price { font-size: 14px; color: #c0392b; font-weight: 600; margin-top: 2px; }
+  .remove-btn { background: none; border: 1px solid #ddd; border-radius: 7px; padding: 7px 11px; font-size: 13px; color: #999; cursor: pointer; flex-shrink: 0; }
+  .remove-btn:active { color: #c0392b; border-color: #c0392b; }
+  .cart-total { padding: 14px 20px; background: white; border-top: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 700; }
+  .cart-total span:last-child { color: #c0392b; }
+  .empty { flex: 1; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 15px; }
+
+  .success-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 30px; text-align: center; gap: 14px; }
+  .success-icon { width: 72px; height: 72px; background: #c0392b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; color: white; }
+  .success-title { font-size: 24px; font-weight: 700; }
+  .success-sub { font-size: 15px; color: #888; }
+  .go-home-btn { margin-top: 12px; background: #c0392b; color: white; border: none; border-radius: 10px; padding: 14px 32px; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+  .auth-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; gap: 20px; background: #1a1a1a; }
+  .auth-title { color: white; font-size: 20px; font-weight: 700; text-align: center; }
+  .auth-desc { color: #888; font-size: 14px; text-align: center; line-height: 1.5; }
+  .auth-card { background: #2a2a2a; border-radius: 14px; padding: 24px; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .auth-hint { color: #888; font-size: 14px; text-align: center; }
+  .fp-btn { width: 90px; height: 90px; border: 2px solid #c0392b; border-radius: 50%; background: none; font-size: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .fp-btn:active { background: rgba(192,57,43,0.15); }
+  .pw-input { width: 100%; background: #333; border: 1px solid #444; border-radius: 8px; padding: 13px 14px; color: white; font-size: 15px; outline: none; }
+  .pw-input:focus { border-color: #c0392b; }
+  .auth-submit { width: 100%; background: #c0392b; color: white; border: none; border-radius: 8px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .auth-error { color: #e74c3c; font-size: 13px; display: none; text-align: center; }
+  .cancel-link { background: none; border: none; color: #555; font-size: 13px; cursor: pointer; }
+
+  .admin-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .admin-row { background: white; border-radius: 10px; padding: 14px 16px; border-left: 4px solid #c0392b; border-top: 1px solid #e8e8e8; border-right: 1px solid #e8e8e8; border-bottom: 1px solid #e8e8e8; }
+  .admin-row-name { font-size: 15px; font-weight: 600; }
+  .admin-row-price { font-size: 14px; color: #c0392b; font-weight: 600; margin-top: 2px; }
+  .admin-row-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .edit-btn { background: none; border: 1px solid #ddd; border-radius: 7px; padding: 6px 12px; font-size: 13px; color: #555; cursor: pointer; }
+  .edit-btn:active { border-color: #c0392b; color: #c0392b; }
+  .admin-edit-form { display: none; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+  .admin-edit-form.open { display: flex; }
+  .edit-input { width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none; }
+  .edit-input:focus { border-color: #c0392b; }
+  .edit-actions { display: flex; gap: 8px; }
+  .btn-guardar { flex: 1; background: #c0392b; color: white; border: none; border-radius: 8px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-cancelar { flex: 1; background: none; border: 1px solid #ddd; border-radius: 8px; padding: 10px; font-size: 14px; color: #888; cursor: pointer; }
+
+  .add-form { background: white; border-radius: 10px; padding: 18px 16px; border: 1px solid #e8e8e8; display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+  .add-form h3 { font-size: 16px; font-weight: 700; }
+  .field label { display: block; font-size: 12px; color: #888; margin-bottom: 5px; }
+  .field input { width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 11px 12px; font-size: 15px; outline: none; }
+  .field input:focus { border-color: #c0392b; }
+  .field input.err { border-color: #e74c3c; }
+  .save-btn { background: #c0392b; color: white; border: none; border-radius: 8px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+  .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%) translateY(10px); background: #1a1a1a; color: white; border-radius: 8px; padding: 10px 18px; font-size: 14px; opacity: 0; transition: all 0.2s ease; white-space: nowrap; z-index: 999; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- TIENDA -->
+<div class="page active" id="page-shop">
+  <header>
+    <h1>Tienda</h1>
+    <button class="cart-btn" onclick="irCarrito()">🛒 <span id="cart-count"></span></button>
+  </header>
+  <div class="product-list" id="product-list"></div>
+  <div class="bottom-bar">
+    <button class="finish-btn" onclick="irCarrito()">Terminar compra</button>
+  </div>
+  <button class="admin-btn" onclick="irAdmin()">Soy admin</button>
+</div>
+
+<!-- CARRITO -->
+<div class="page" id="page-cart">
+  <div class="sub-header">
+    <button class="back-btn" onclick="showPage('page-shop')">←</button>
+    <h2>Mi carrito</h2>
+  </div>
+  <div id="cart-body"></div>
+</div>
+
+<!-- EXITO -->
+<div class="page" id="page-success">
+  <div class="success-body">
+    <div class="success-icon">✓</div>
+    <div class="success-title">¡Compra realizada!</div>
+    <div class="success-sub">Tu pedido fue procesado correctamente.</div>
+    <button class="go-home-btn" onclick="volverInicio()">Volver a la tienda</button>
+  </div>
+</div>
+
+<!-- ADMIN AUTH: REGISTRO paso 1 contrasena -->
+<div class="page" id="page-auth-registro">
+  <div class="auth-body">
+    <div class="auth-title">Registrar administrador</div>
+    <div class="auth-desc">Primera vez detectada. Ingresa la contraseña para registrar tu huella.</div>
+    <div class="auth-card">
+      <div class="auth-hint">Contraseña de administrador</div>
+      <input class="pw-input" type="password" id="reg-pw" placeholder="Contraseña" onkeydown="if(event.key==='Enter')verificarRegistro()">
+      <button class="auth-submit" onclick="verificarRegistro()">Continuar</button>
+      <div class="auth-error" id="reg-error">Contraseña incorrecta</div>
+    </div>
+    <button class="cancel-link" onclick="showPage('page-shop')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ADMIN AUTH: REGISTRO paso 2 huella -->
+<div class="page" id="page-auth-huella">
+  <div class="auth-body">
+    <div class="auth-title">Registrar huella</div>
+    <div class="auth-desc">Toca el botón y usa tu huella para registrarte como administrador.</div>
+    <div class="auth-card">
+      <button class="fp-btn" id="reg-fp-btn" onclick="registrarHuella()">👆</button>
+      <div class="auth-hint" id="reg-fp-status">Toca para registrar</div>
+      <div class="auth-error" id="reg-fp-error">No se pudo registrar la huella</div>
+    </div>
+    <button class="cancel-link" onclick="showPage('page-shop')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ADMIN AUTH: VERIFICAR huella -->
+<div class="page" id="page-auth-verificar">
+  <div class="auth-body">
+    <div class="auth-title">Verificar identidad</div>
+    <div class="auth-desc">Usa tu huella para acceder al panel de administrador.</div>
+    <div class="auth-card">
+      <button class="fp-btn" id="ver-fp-btn" onclick="verificarHuella()">👆</button>
+      <div class="auth-hint" id="ver-fp-status">Toca el sensor</div>
+      <div class="auth-error" id="ver-fp-error">No se pudo verificar la huella</div>
+    </div>
+    <button class="cancel-link" onclick="showPage('page-shop')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ADMIN AUTH: CONTRASENA desktop -->
+<div class="page" id="page-auth-pw">
+  <div class="auth-body">
+    <div class="auth-title">Acceso de administrador</div>
+    <div class="auth-card">
+      <div class="auth-hint">Ingresa la contraseña de administrador</div>
+      <input class="pw-input" type="password" id="pw-input" placeholder="Contraseña" onkeydown="if(event.key==='Enter')verificarPw()">
+      <button class="auth-submit" onclick="verificarPw()">Entrar</button>
+      <div class="auth-error" id="pw-error">Contraseña incorrecta</div>
+    </div>
+    <button class="cancel-link" onclick="showPage('page-shop')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="page" id="page-admin">
+  <div class="sub-header">
+    <button class="back-btn" onclick="showPage('page-shop')">←</button>
+    <h2>Administrador</h2>
+  </div>
+  <div class="admin-body" id="admin-body"></div>
+</div>
+
+<script>
+var products = [
+  { id: 1, name: 'Manzana', price: 18.50 },
+  { id: 2, name: 'Leche entera', price: 25.00 },
+  { id: 3, name: 'Pan de caja', price: 35.00 },
+  { id: 4, name: 'Refresco', price: 22.00 },
+  { id: 5, name: 'Pechuga de pollo', price: 89.00 },
+  { id: 6, name: 'Queso Oaxaca', price: 65.00 },
+];
+
+var cart = {};
+var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+var ADMIN_PW = 'admin123';
+var LS_CRED_KEY = 'admin_credential_id';
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function renderProductos() {
+  document.getElementById('product-list').innerHTML = products.map(function(p) {
+    return '<div class="product-row">' +
+      '<div><div class="product-name">' + p.name + '</div>' +
+      '<div class="product-price">$' + p.price.toFixed(2) + '</div></div>' +
+      '<button class="add-btn" onclick="agregar(' + p.id + ')">+</button>' +
+      '</div>';
+  }).join('');
+}
+
+function agregar(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  actualizarBadge();
+  toast('Agregado al carrito');
+}
+
+function actualizarBadge() {
+  var total = Object.values(cart).reduce(function(a, b) { return a + b; }, 0);
+  document.getElementById('cart-count').textContent = total > 0 ? '(' + total + ')' : '';
+}
+
+function irCarrito() {
+  renderCarrito();
+  showPage('page-cart');
+}
+
+function renderCarrito() {
+  var body = document.getElementById('cart-body');
+  var items = Object.entries(cart).filter(function(e) { return e[1] > 0; });
+  if (!items.length) {
+    body.innerHTML = '<div class="empty">El carrito esta vacio</div>';
+    return;
+  }
+  var total = 0;
+  var rows = items.map(function(e) {
+    var id = e[0], qty = e[1];
+    var p = products.find(function(x) { return x.id == id; });
+    var sub = p.price * qty;
+    total += sub;
+    return '<div class="cart-row">' +
+      '<div class="cart-info">' +
+      '<div class="cart-name">' + p.name + '</div>' +
+      '<div class="cart-sub">Cantidad: ' + qty + '</div>' +
+      '<div class="cart-price">$' + sub.toFixed(2) + '</div>' +
+      '</div>' +
+      '<button class="remove-btn" onclick="eliminar(' + id + ')">Eliminar</button>' +
+      '</div>';
+  }).join('');
+  body.innerHTML = '<div class="cart-list">' + rows + '</div>' +
+    '<div class="cart-total"><span>Total</span><span>$' + total.toFixed(2) + '</span></div>' +
+    '<div class="bottom-bar"><button class="finish-btn" onclick="terminarCompra()">Terminar compra</button></div>';
+}
+
+function eliminar(id) {
+  delete cart[id];
+  actualizarBadge();
+  renderCarrito();
+}
+
+function terminarCompra() {
+  cart = {};
+  actualizarBadge();
+  showPage('page-success');
+}
+
+function volverInicio() {
+  renderProductos();
+  showPage('page-shop');
+}
+
+function irAdmin() {
+  if (!isMobile) {
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-error').style.display = 'none';
+    showPage('page-auth-pw');
+    return;
+  }
+  var credId = localStorage.getItem(LS_CRED_KEY);
+  if (credId) {
+    document.getElementById('ver-fp-btn').textContent = '👆';
+    document.getElementById('ver-fp-status').textContent = 'Toca el sensor';
+    document.getElementById('ver-fp-error').style.display = 'none';
+    showPage('page-auth-verificar');
+  } else {
+    document.getElementById('reg-pw').value = '';
+    document.getElementById('reg-error').style.display = 'none';
+    showPage('page-auth-registro');
+  }
+}
+
+function verificarRegistro() {
+  var val = document.getElementById('reg-pw').value;
+  if (val === ADMIN_PW) {
+    document.getElementById('reg-error').style.display = 'none';
+    document.getElementById('reg-fp-btn').textContent = '👆';
+    document.getElementById('reg-fp-status').textContent = 'Toca para registrar';
+    document.getElementById('reg-fp-error').style.display = 'none';
+    showPage('page-auth-huella');
+  } else {
+    document.getElementById('reg-error').style.display = 'block';
+  }
+}
+
+async function registrarHuella() {
+  var btn = document.getElementById('reg-fp-btn');
+  var status = document.getElementById('reg-fp-status');
+  var err = document.getElementById('reg-fp-error');
+  btn.textContent = '⏳';
+  status.textContent = 'Esperando huella...';
+  err.style.display = 'none';
+  try {
+    var challenge = crypto.getRandomValues(new Uint8Array(32));
+    var userId = crypto.getRandomValues(new Uint8Array(16));
+    var credential = await navigator.credentials.create({
+      publicKey: {
+        challenge: challenge,
+        rp: { name: 'Tienda Admin' },
+        user: { id: userId, name: 'admin', displayName: 'Administrador' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+        timeout: 60000
+      }
+    });
+    var credId = btoa(String.fromCharCode.apply(null, new Uint8Array(credential.rawId)));
+    localStorage.setItem(LS_CRED_KEY, credId);
+    btn.textContent = '✅';
+    status.textContent = '¡Huella registrada!';
+    setTimeout(function() { renderAdminPanel(); showPage('page-admin'); }, 800);
+  } catch(e) {
+    btn.textContent = '❌';
+    err.style.display = 'block';
+    err.textContent = e.name === 'NotAllowedError' ? 'Cancelado por el usuario' : 'No se pudo registrar la huella';
+    setTimeout(function() { btn.textContent = '👆'; status.textContent = 'Toca para registrar'; }, 2000);
+  }
+}
+
+async function verificarHuella() {
+  var btn = document.getElementById('ver-fp-btn');
+  var status = document.getElementById('ver-fp-status');
+  var err = document.getElementById('ver-fp-error');
+  btn.textContent = '⏳';
+  status.textContent = 'Verificando...';
+  err.style.display = 'none';
+  try {
+    var credIdStr = localStorage.getItem(LS_CRED_KEY);
+    var credIdBytes = Uint8Array.from(atob(credIdStr), function(c) { return c.charCodeAt(0); });
+    var challenge = crypto.getRandomValues(new Uint8Array(32));
+    await navigator.credentials.get({
+      publicKey: {
+        challenge: challenge,
+        allowCredentials: [{ type: 'public-key', id: credIdBytes, transports: ['internal'] }],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+    btn.textContent = '✅';
+    status.textContent = '¡Verificado!';
+    setTimeout(function() { renderAdminPanel(); showPage('page-admin'); }, 600);
+  } catch(e) {
+    btn.textContent = '❌';
+    err.style.display = 'block';
+    err.textContent = e.name === 'NotAllowedError' ? 'Cancelado o huella no reconocida' : 'No se pudo verificar';
+    setTimeout(function() { btn.textContent = '👆'; status.textContent = 'Toca el sensor'; }, 2000);
+  }
+}
+
+function verificarPw() {
+  var val = document.getElementById('pw-input').value;
+  if (val === ADMIN_PW) {
+    renderAdminPanel();
+    showPage('page-admin');
+  } else {
+    document.getElementById('pw-error').style.display = 'block';
+  }
+}
+
+function renderAdminPanel() {
+  var rows = products.map(function(p) {
+    return '<div class="admin-row" id="row-' + p.id + '">' +
+      '<div class="admin-row-name" id="dname-' + p.id + '">' + p.name + '</div>' +
+      '<div class="admin-row-price" id="dprice-' + p.id + '">$' + p.price.toFixed(2) + '</div>' +
+      '<div class="admin-row-actions">' +
+        '<button class="edit-btn" onclick="abrirEditar(' + p.id + ')">✏️ Editar</button>' +
+      '</div>' +
+      '<div class="admin-edit-form" id="edit-' + p.id + '">' +
+        '<input class="edit-input" id="ename-' + p.id + '" type="text" value="' + p.name + '" placeholder="Nombre">' +
+        '<input class="edit-input" id="eprice-' + p.id + '" type="number" value="' + p.price + '" placeholder="Precio" min="0" step="0.01">' +
+        '<div class="edit-actions">' +
+          '<button class="btn-guardar" onclick="guardarEdicion(' + p.id + ')">Guardar</button>' +
+          '<button class="btn-cancelar" onclick="cerrarEditar(' + p.id + ')">Cancelar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  var addForm = '<div class="add-form">' +
+    '<h3>Agregar producto</h3>' +
+    '<div class="field"><label>Nombre</label><input type="text" id="np-name" placeholder="Nombre del producto"></div>' +
+    '<div class="field"><label>Precio ($)</label><input type="number" id="np-price" placeholder="0.00" min="0" step="0.01"></div>' +
+    '<button class="save-btn" onclick="guardarProducto()">Guardar</button>' +
+    '</div>';
+
+  document.getElementById('admin-body').innerHTML = rows + addForm;
+}
+
+function abrirEditar(id) {
+  document.getElementById('edit-' + id).classList.add('open');
+}
+
+function cerrarEditar(id) {
+  document.getElementById('edit-' + id).classList.remove('open');
+}
+
+function guardarEdicion(id) {
+  var newName = document.getElementById('ename-' + id).value.trim();
+  var newPrice = parseFloat(document.getElementById('eprice-' + id).value);
+  if (!newName || !newPrice || newPrice <= 0) { toast('Datos invalidos'); return; }
+  var p = products.find(function(x) { return x.id === id; });
+  p.name = newName;
+  p.price = newPrice;
+  document.getElementById('dname-' + id).textContent = newName;
+  document.getElementById('dprice-' + id).textContent = '$' + newPrice.toFixed(2);
+  cerrarEditar(id);
+  renderProductos();
+  toast('Producto actualizado');
+}
+
+function guardarProducto() {
+  var ni = document.getElementById('np-name');
+  var pi = document.getElementById('np-price');
+  var name = ni.value.trim();
+  var price = parseFloat(pi.value);
+  ni.classList.remove('err'); pi.classList.remove('err');
+  if (!name) { ni.classList.add('err'); return; }
+  if (!price || price <= 0) { pi.classList.add('err'); return; }
+  products.push({ id: Date.now(), name: name, price: price });
+  toast('Producto guardado');
+  renderAdminPanel();
+  renderProductos();
+}
+
+var toastTimer;
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2000);
+}
+
+renderProductos();
+</script>
+</body>
+</html>
